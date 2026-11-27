@@ -25,12 +25,29 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"Workflow: {report.path}")
         print("Declared workflow permissions:")
-        for name, level in report.workflow_permissions.items():
-            print(f"  - {name}: {level}")
+        if not report.workflow_permissions_declared:
+            print("  (not declared — inherits repository defaults)")
+        elif not report.workflow_permissions:
+            print("  (empty — all permissions revoked)")
+        else:
+            for name, level in report.workflow_permissions.items():
+                print(f"  - {name}: {level}")
+        if report.job_permissions:
+            print("Declared job permissions:")
+            for job_name, perms in report.job_permissions.items():
+                if not perms:
+                    print(f"  - {job_name}: (empty — all permissions revoked)")
+                else:
+                    summary = ", ".join(f"{k}: {v}" for k, v in perms.items())
+                    print(f"  - {job_name}: {summary}")
         if report.jobs_without_explicit_permissions:
             print("Jobs without explicit permissions:")
             for job in report.jobs_without_explicit_permissions:
                 print(f"  - {job}")
+        if report.reusable_workflows:
+            print("Reusable workflows:")
+            for workflow in report.reusable_workflows:
+                print(f"  - {workflow.job}: {workflow.reference}")
         print("Referenced actions:")
         for action in report.actions:
             print(f"  - {action.job}/{action.step}: {action.reference}")

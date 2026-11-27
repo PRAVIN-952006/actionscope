@@ -81,3 +81,45 @@ def test_rejects_empty_document(tmp_path: Path) -> None:
     else:
         raise AssertionError("empty document was accepted")
 
+
+def test_distinguishes_omitted_vs_empty_permissions(tmp_path: Path) -> None:
+    omitted = tmp_path / "omitted.yml"
+    omitted.write_text("jobs:\n  build:\n    runs-on: ubuntu-latest\n", encoding="utf-8")
+    revoked = tmp_path / "revoked.yml"
+    revoked.write_text("permissions: {}\njobs:\n  build:\n    runs-on: ubuntu-latest\n", encoding="utf-8")
+
+    omitted_report = analyze_workflow(omitted)
+    revoked_report = analyze_workflow(revoked)
+
+    assert omitted_report.workflow_permissions_declared is False
+    assert omitted_report.workflow_permissions == {}
+    assert revoked_report.workflow_permissions_declared is True
+    assert revoked_report.workflow_permissions == {}
+
+
+def test_cli_text_output_includes_job_permissions_and_reusable_workflows(
+    tmp_path: Path, capsys
+) -> None:
+    from actionscope.cli import main
+
+    workflow = tmp_path / "release.yml"
+    workflow.write_text(
+        """
+permissions: {}
+jobs:
+  deploy:
+    permissions:
+      id-token: write
+    uses: acme/reusable/.github/workflows/deploy.yml@v1
+""",
+        encoding="utf-8",
+    )
+
+    assert main([str(workflow)]) == 0
+    out = capsys.readouterr().out
+    assert "all permissions revoked" in out
+    assert "Declared job permissions:" in out
+    assert "deploy: id-token: write" in out
+    assert "Reusable workflows:" in out
+    assert "acme/reusable/.github/workflows/deploy.yml@v1" in out
+

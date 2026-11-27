@@ -28,10 +28,12 @@ class WorkflowReport:
     jobs_without_explicit_permissions: list[str]
     actions: list[ActionUse]
     reusable_workflows: list[ReusableWorkflowUse]
+    workflow_permissions_declared: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "path": self.path,
+            "workflow_permissions_declared": self.workflow_permissions_declared,
             "workflow_permissions": self.workflow_permissions,
             "job_permissions": self.job_permissions,
             "jobs_without_explicit_permissions": self.jobs_without_explicit_permissions,
@@ -64,6 +66,7 @@ def _parse_permissions(value: Any, path: Path, scope: str) -> dict[str, str]:
 
 def analyze_workflow(path: Path) -> WorkflowReport:
     document = _load_workflow(path)
+    workflow_permissions_declared = "permissions" in document
     workflow_permissions = _parse_permissions(
         document.get("permissions"), path, "workflow-level"
     )
@@ -112,5 +115,6 @@ def analyze_workflow(path: Path) -> WorkflowReport:
         jobs_without_explicit_permissions=missing_permissions,
         actions=actions,
         reusable_workflows=reusable_workflows,
+        workflow_permissions_declared=workflow_permissions_declared,
     )
 
