@@ -123,3 +123,45 @@ jobs:
     assert "Reusable workflows:" in out
     assert "acme/reusable/.github/workflows/deploy.yml@v1" in out
 
+
+def test_resolves_yaml_merge_keys_and_rejects_duplicates(tmp_path: Path) -> None:
+    merged = tmp_path / "merged.yml"
+    merged.write_text(
+        """
+x-defaults: &defaults
+  permissions:
+    contents: read
+  runs-on: ubuntu-latest
+jobs:
+  build:
+    <<: *defaults
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+""",
+        encoding="utf-8",
+    )
+    report = analyze_workflow(merged)
+    assert report.job_permissions == {"build": {"contents": "read"}}
+    assert report.jobs_without_explicit_permissions == []
+
+    dup = tmp_path / "dup.yml"
+    dup.write_text("permissions:\n  contents: read\n  contents: write\njobs: {}\n", encoding="utf-8")
+    try:
+        analyze_workflow(dup)
+    except ValueError as error:
+        assert "duplicate YAML key" in str(error)
+    else:
+        raise AssertionError("duplicate YAML key was accepted")
+
+
+def test_rejects_explicit_null_steps(tmp_path: Path) -> None:
+    workflow = tmp_path / "null_steps.yml"
+    workflow.write_text("jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps: null\n", encoding="utf-8")
+    try:
+        analyze_workflow(workflow)
+    except TypeError as error:
+        assert "steps value" in str(error)
+    else:
+        raise AssertionError("explicit steps: null was accepted")
+
+

@@ -52,13 +52,16 @@ class _UniqueKeySafeLoader(yaml.SafeLoader):
 def _construct_unique_mapping(
     loader: yaml.SafeLoader, node: yaml.MappingNode, deep: bool = False
 ) -> dict[Any, Any]:
-    mapping: dict[Any, Any] = {}
-    for key_node, value_node in node.value:
+    seen: set[Any] = set()
+    for key_node, _ in node.value:
+        if key_node.tag == "tag:yaml.org,2002:merge":
+            continue
         key = loader.construct_object(key_node, deep=deep)
-        if key in mapping:
+        if key in seen:
             raise ValueError(f"duplicate YAML key: {key!r}")
-        mapping[key] = loader.construct_object(value_node, deep=deep)
-    return mapping
+        seen.add(key)
+    loader.flatten_mapping(node)
+    return loader.construct_mapping(node, deep=deep)
 
 
 _UniqueKeySafeLoader.add_constructor(
@@ -127,11 +130,12 @@ def analyze_workflow(path: Path) -> WorkflowReport:
             reusable_workflows.append(
                 ReusableWorkflowUse(job=str(job_name), reference=job["uses"])
             )
-        steps = job.get("steps")
-        if steps is None:
+        if "steps" in job:
+            steps = job["steps"]
+            if not isinstance(steps, list):
+                raise TypeError(f"{path} has a job {job_name!r} steps value that is not a list")
+        else:
             steps = []
-        if not isinstance(steps, list):
-            raise TypeError(f"{path} has a job {job_name!r} steps value that is not a list")
         for index, step in enumerate(steps, start=1):
             if not isinstance(step, dict):
                 raise TypeError(f"{path} has a non-mapping step in job {job_name!r}")
