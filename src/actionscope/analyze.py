@@ -42,9 +42,33 @@ class WorkflowReport:
         }
 
 
+_VALID_PERMISSION_LEVELS = {"read", "write", "none"}
+
+
+class _UniqueKeySafeLoader(yaml.SafeLoader):
+    pass
+
+
+def _construct_unique_mapping(
+    loader: yaml.SafeLoader, node: yaml.MappingNode, deep: bool = False
+) -> dict[Any, Any]:
+    mapping: dict[Any, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise ValueError(f"duplicate YAML key: {key!r}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_UniqueKeySafeLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_unique_mapping
+)
+
+
 def _load_workflow(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as handle:
-        document = yaml.safe_load(handle)
+        document = yaml.load(handle, Loader=_UniqueKeySafeLoader)
     if not isinstance(document, dict):
         raise TypeError(f"{path} must contain a YAML mapping")
     if True in document and "on" not in document:
@@ -53,22 +77,29 @@ def _load_workflow(path: Path) -> dict[str, Any]:
 
 
 def _parse_permissions(value: Any, path: Path, scope: str) -> dict[str, str]:
-    if value is None:
-        return {}
     if value == "read-all":
         return {"*": "read"}
     if value == "write-all":
         return {"*": "write"}
     if isinstance(value, dict):
-        return {str(key): str(level) for key, level in value.items()}
+        parsed: dict[str, str] = {}
+        for key, level in value.items():
+            if not isinstance(key, str) or not isinstance(level, str):
+                raise TypeError(f"{path} has non-string {scope} permission entry")
+            if level not in _VALID_PERMISSION_LEVELS:
+                raise ValueError(f"{path} has invalid {scope} permission level {level!r}")
+            parsed[key] = level
+        return parsed
     raise TypeError(f"{path} has invalid {scope} permissions")
 
 
 def analyze_workflow(path: Path) -> WorkflowReport:
     document = _load_workflow(path)
     workflow_permissions_declared = "permissions" in document
-    workflow_permissions = _parse_permissions(
-        document.get("permissions"), path, "workflow-level"
+    workflow_permissions = (
+        _parse_permissions(document["permissions"], path, "workflow-level")
+        if workflow_permissions_declared
+        else {}
     )
 
     jobs = document.get("jobs")
@@ -89,8 +120,12 @@ def analyze_workflow(path: Path) -> WorkflowReport:
                 job.get("permissions"), path, f"job {job_name!r}"
             )
         if "uses" in job:
+            if not isinstance(job["uses"], str):
+                raise TypeError(
+                    f"{path} has a non-string reusable workflow reference in job {job_name!r}"
+                )
             reusable_workflows.append(
-                ReusableWorkflowUse(job=str(job_name), reference=str(job["uses"]))
+                ReusableWorkflowUse(job=str(job_name), reference=job["uses"])
             )
         steps = job.get("steps")
         if steps is None:
@@ -98,13 +133,17 @@ def analyze_workflow(path: Path) -> WorkflowReport:
         if not isinstance(steps, list):
             raise TypeError(f"{path} has a job {job_name!r} steps value that is not a list")
         for index, step in enumerate(steps, start=1):
-            if not isinstance(step, dict) or "uses" not in step:
+            if not isinstance(step, dict):
+                raise TypeError(f"{path} has a non-mapping step in job {job_name!r}")
+            if "uses" not in step:
                 continue
+            if not isinstance(step["uses"], str):
+                raise TypeError(f"{path} has a non-string step uses value in job {job_name!r}")
             actions.append(
                 ActionUse(
                     job=str(job_name),
                     step=str(step.get("name") or f"step-{index}"),
-                    reference=str(step["uses"]),
+                    reference=step["uses"],
                 )
             )
 
