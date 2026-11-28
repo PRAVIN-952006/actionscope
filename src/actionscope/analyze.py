@@ -96,7 +96,7 @@ def analyze_workflow(path: Path) -> WorkflowReport:
         if steps is None:
             steps = []
         if not isinstance(steps, list):
-            continue
+            raise TypeError(f"{path} has a job {job_name!r} steps value that is not a list")
         for index, step in enumerate(steps, start=1):
             if not isinstance(step, dict) or "uses" not in step:
                 continue
