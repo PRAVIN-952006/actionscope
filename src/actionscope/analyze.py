@@ -74,7 +74,9 @@ def _load_workflow(path: Path) -> dict[str, Any]:
         document = yaml.load(handle, Loader=_UniqueKeySafeLoader)
     if not isinstance(document, dict):
         raise TypeError(f"{path} must contain a YAML mapping")
-    if True in document and "on" not in document:
+    if True in document:
+        if "on" in document:
+            raise ValueError(f"{path} has duplicate YAML key: 'on'")
         document["on"] = document.pop(True)
     return document
 
@@ -123,12 +125,12 @@ def analyze_workflow(path: Path) -> WorkflowReport:
                 job.get("permissions"), path, f"job {job_name!r}"
             )
         if "uses" in job:
-            if not isinstance(job["uses"], str):
+            if not isinstance(job["uses"], str) or not job["uses"].strip():
                 raise TypeError(
-                    f"{path} has a non-string reusable workflow reference in job {job_name!r}"
+                    f"{path} has an invalid reusable workflow reference in job {job_name!r}"
                 )
             reusable_workflows.append(
-                ReusableWorkflowUse(job=str(job_name), reference=job["uses"])
+                ReusableWorkflowUse(job=str(job_name), reference=job["uses"].strip())
             )
         if "steps" in job:
             steps = job["steps"]
@@ -141,13 +143,13 @@ def analyze_workflow(path: Path) -> WorkflowReport:
                 raise TypeError(f"{path} has a non-mapping step in job {job_name!r}")
             if "uses" not in step:
                 continue
-            if not isinstance(step["uses"], str):
-                raise TypeError(f"{path} has a non-string step uses value in job {job_name!r}")
+            if not isinstance(step["uses"], str) or not step["uses"].strip():
+                raise TypeError(f"{path} has an invalid step uses value in job {job_name!r}")
             actions.append(
                 ActionUse(
                     job=str(job_name),
                     step=str(step.get("name") or f"step-{index}"),
-                    reference=step["uses"],
+                    reference=step["uses"].strip(),
                 )
             )
 
