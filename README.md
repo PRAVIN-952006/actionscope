@@ -1,42 +1,72 @@
-# actionscope
+# ActionScope
 
-`actionscope` produces a small, explainable report of the security-relevant
-surface in GitHub Actions workflows: declared `GITHUB_TOKEN` permissions,
-job-level permission overrides, jobs that inherit workflow-level permissions,
-third-party actions, and reusable workflow references.
+**Offline, Explainable GitHub Actions Permission & Dependency Surface Auditor**
 
-It is intentionally a reporting tool, not a replacement for YAML linting,
-secret scanning, or full supply-chain analysis.
+`actionscope` produces a deterministic, explainable report of the security-relevant surface inside GitHub Actions workflow files—covering declared workflow token permissions, job-level permission overrides, jobs that inherit top-level permissions, third-party action references, and reusable workflow calls.
 
-## Usage
+It runs completely offline without executing workflow code or resolving remote actions, making it safe for local security reviews and fail-closed CI pipelines.
 
-```console
+## Why ActionScope?
+
+GitHub Actions workflows are a frequent software supply-chain entry point:
+- Overly broad top-level permissions silently inherited by every job in a workflow
+- Mutable third-party action references (such as `owner/repo/action@main` instead of full commit SHAs)
+- Unaudited reusable workflow calls (`uses: org/repo/.github/workflows/...`) hidden across multi-job YAML files
+
+`actionscope` extracts these surfaces into a structured, human-readable or machine-readable (`--json`) audit report so reviewers can verify least-privilege boundaries quickly.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Workflow YAML<br/>.github/workflows/*.yml] --> B[Local Offline Parser]
+    B --> C[Permission Inheritance Analyzer<br/>Workflow-Level vs Job-Level]
+    B --> D[External Surface Extractor<br/>Third-Party Actions &amp; Reusable Workflows]
+    C --> E[Explainable CLI Report]
+    D --> E
+    E --> F[Structured JSON Output<br/>CI Annotations &amp; Policy Gates]
+```
+
+## What It Reports
+
+| Surface | Description |
+| :--- | :--- |
+| **Workflow-Level Permissions** | Top-level permission grants declared on the workflow |
+| **Job-Level Overrides** | Explicit per-job permission blocks that narrow or widen access |
+| **Inherited Job Permissions** | Jobs that omit explicit permissions and inherit workflow defaults |
+| **Third-Party Actions** | External `uses:` action references (highlighting mutable refs like `@main`) |
+| **Reusable Workflows** | Cross-repository or local reusable workflow calls |
+
+## Installation & Usage
+
+```bash
 python -m pip install -e '.[dev]'
+
+# Human-readable workflow surface report
 actionscope .github/workflows/ci.yml
+
+# Machine-readable JSON output for CI annotations and policy checks
 actionscope --json .github/workflows/ci.yml
 ```
 
-The JSON output is designed to be consumed by CI annotations and future policy
-checks without requiring network access.
+## Security Scope & Design Boundaries
 
-The report deliberately records references rather than resolving or executing
-remote actions and workflows. A reference such as `owner/repo/action@main`
-should be reviewed as mutable; pinning and provenance policy are future checks.
+- **Offline & Fail-Closed:** Reads workflow YAML locally without network access, without executing workflow steps, and without fetching remote action repositories.
+- **Audit Aid, Not a Proof:** `actionscope` is intentionally a focused reporting tool—not a replacement for YAML linters, secret scanners, or full provenance verification. Mutable references such as `owner/repo/action@main` are surfaced explicitly for review.
 
-## Development
+## Development & Testing
 
-```console
+```bash
 pytest
 ruff check .
 ```
 
-## Security scope
+## Contributing & Security
 
-`actionscope` reads workflow files locally and does not execute workflow code or
-resolve remote action references. A report is an aid to review, not proof that a
-workflow is safe.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for pull request guidelines.
+- See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+- See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## License
 
-MIT
-
+Released under the [MIT License](LICENSE).
