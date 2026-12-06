@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="470" viewBox="0 0 900 470" role="img" aria-label="actionscope terminal demo showing offline GitHub Actions permission inheritance and third-party action auditing">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#090d12"/>
+    </linearGradient>
+    <linearGradient id="hdr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#161b22"/>
+      <stop offset="100%" stop-color="#1c222b"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="470" rx="12" fill="url(#bg)" stroke="#30363d" stroke-width="1.5"/>
+  <path d="M12 0 H888 A12 12 0 0 1 900 12 V38 H0 V12 A12 12 0 0 1 12 0 Z" fill="url(#hdr)"/>
+  <line x1="0" y1="38" x2="900" y2="38" stroke="#30363d" stroke-width="1"/>
+  <circle cx="22" cy="19" r="6" fill="#ff5f56"/>
+  <circle cx="42" cy="19" r="6" fill="#ffbd2e"/>
+  <circle cx="62" cy="19" r="6" fill="#27c93f"/>
+  <text x="450" y="23" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5">actionscope v0.1.0 — Offline GitHub Actions Permission &amp; Surface Auditor</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">
+    <text x="24" y="68" fill="#58a6ff" font-weight="700">$</text>
+    <text x="40" y="68" fill="#e6edf3">actionscope .github/workflows/ci.yml</text>
+
+    <rect x="24" y="84" width="852" height="178" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <text x="38" y="108" fill="#79c0ff" font-weight="700">Workflow:</text>
+    <text x="116" y="108" fill="#e6edf3">.github/workflows/ci.yml</text>
+    <text x="38" y="132" fill="#d2a8ff" font-weight="700">Declared workflow permissions:</text>
+    <text x="54" y="152" fill="#3fb950">- contents: read</text>
+    <text x="38" y="176" fill="#d2a8ff" font-weight="700">Declared job permissions:</text>
+    <text x="54" y="196" fill="#3fb950">- test: contents: read</text>
+    <text x="38" y="220" fill="#d2a8ff" font-weight="700">Referenced actions:</text>
+    <text x="54" y="240" fill="#c9d1d9">- test/step-1: actions/checkout@11d5960a326750d5838078e36cf38b85af677262</text>
+    <text x="54" y="256" fill="#c9d1d9">- test/step-2: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065</text>
+
+    <line x1="24" y1="282" x2="876" y2="282" stroke="#21262d" stroke-width="1"/>
+
+    <text x="24" y="308" fill="#58a6ff" font-weight="700">$</text>
+    <text x="40" y="308" fill="#e6edf3">actionscope --json .github/workflows/release.yml</text>
+
+    <rect x="24" y="324" width="852" height="122" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <text x="38" y="346" fill="#8b949e">{</text>
+    <text x="54" y="366" fill="#79c0ff">"workflow_permissions"</text><text x="234" y="366" fill="#c9d1d9">: { </text><text x="262" y="366" fill="#ffa657">"contents": "write"</text><text x="412" y="366" fill="#c9d1d9">, </text><text x="428" y="366" fill="#ffa657">"id-token": "write"</text><text x="578" y="366" fill="#c9d1d9"> },</text>
+    <text x="54" y="386" fill="#79c0ff">"jobs_without_explicit_permissions"</text><text x="328" y="386" fill="#c9d1d9">: [</text><text x="352" y="386" fill="#ff7b72">"publish"</text><text x="422" y="386" fill="#c9d1d9">],</text>
+    <text x="54" y="406" fill="#79c0ff">"reusable_workflows"</text><text x="218" y="406" fill="#c9d1d9">: [{ </text><text x="254" y="406" fill="#d29922">"job": "sign", "reference": "org/sec/.github/workflows/sign.yml@main"</text><text x="802" y="406" fill="#c9d1d9"> }]</text>
+    <text x="38" y="426" fill="#8b949e">}</text>
+  </g>
+</svg>

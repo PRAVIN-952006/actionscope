@@ -2,9 +2,21 @@
 
 **Offline, Explainable GitHub Actions Permission & Dependency Surface Auditor**
 
+![ActionScope terminal demo](assets/demo.svg)
+
 `actionscope` produces a deterministic, explainable report of the security-relevant surface inside GitHub Actions workflow files—covering declared workflow token permissions, job-level permission overrides, jobs that inherit top-level permissions, third-party action references, and reusable workflow calls.
 
 It runs completely offline without executing workflow code or resolving remote actions, making it safe for local security reviews and fail-closed CI pipelines.
+
+## How ActionScope Compares
+
+| Capability | `actionscope` | YAML Linters (`actionlint`) | Full Remote Graph Scanners |
+| :--- | :---: | :---: | :---: |
+| **100% offline & fail-closed** | Yes (zero network calls) | Yes | Often requires GitHub API tokens |
+| **Permission inheritance breakdown** | Yes (workflow vs job vs inherited) | Partial | Varies |
+| **Reusable workflow & action inventory** | Yes (`--json` + human report) | Syntax focus | Yes |
+| **YAML merge-key & duplicate-key rejection** | Yes (strict parser) | Partial | Varies |
+| **Dependencies** | **1** (`PyYAML` only) | Go binary | Heavy runtime |
 
 ## Why ActionScope?
 

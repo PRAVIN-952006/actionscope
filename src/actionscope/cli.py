@@ -1,3 +1,5 @@
+"""Offline, explainable GitHub Actions permission and dependency surface auditor."""
+
 from __future__ import annotations
 
 import argparse
