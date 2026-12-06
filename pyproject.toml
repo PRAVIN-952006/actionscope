@@ -1,22 +1,23 @@
 [build-system]
-requires = ["setuptools>=84.2.1"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "actionscope"
 version = "0.1.0"
-description = "Explainable GitHub Actions permission and dependency surface reports"
+description = "Offline, explainable GitHub Actions permission and dependency surface auditor"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "Pravin G"}]
-dependencies = ["PyYAML>=6.0.4"]
+keywords = ["github-actions", "security", "ci", "supply-chain", "yaml", "static-analysis", "audit"]
+dependencies = ["PyYAML>=6.0"]
 
 [project.scripts]
 actionscope = "actionscope.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2.0", "ruff>=0.6"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
